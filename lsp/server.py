@@ -200,7 +200,7 @@ def code_actions(ls: LanguageServer, params: CodeActionParams):
         kind  = CodeActionKind.RefactorRewrite,
         command = Command(
             title     = "Expert Review",
-            command   = "security.expert_review",
+            command   = "security-agent.expert-review",
             arguments = [uri]
         )
     ))
@@ -218,7 +218,7 @@ def code_actions(ls: LanguageServer, params: CodeActionParams):
             kind  = CodeActionKind.QuickFix,
             command = Command(
                 title     = "Expert Fix",
-                command   = "security.expert_fix",
+                command   = "security-agent.expert-fix",
                 arguments = [uri, issue_type, line_num]
             )
         )
@@ -231,7 +231,7 @@ def code_actions(ls: LanguageServer, params: CodeActionParams):
             kind  = CodeActionKind.QuickFix,
             command = Command(
                 title     = "Explain Issue",
-                command   = "security.explain_issue",
+                command   = "security-agent.explain-issue",
                 arguments = [uri, issue_type, line_num]
             )
         ))
@@ -240,7 +240,7 @@ def code_actions(ls: LanguageServer, params: CodeActionParams):
 
 # ── Command: Full file expert review ──────────────────────────────────────────
 
-@server.command("security.expert_review")
+@server.command("security-agent.expert-review")
 def expert_review_handler(ls: LanguageServer, args: list):
     if not args:
         return
@@ -296,9 +296,11 @@ def expert_review_handler(ls: LanguageServer, args: list):
                 f"{'━'*50}"
             )
 
+            # ✅ Print to VS Code Output Panel (visible in Extension Host window)
             print(report, file=sys.stderr, flush=True)
+            ls.show_message_log(report, msg_type=MessageType.Info)
             ls.show_message(
-                "Expert review complete — check Security Agent output panel",
+                f"✅ Expert review done! Domain: {domain} | Standard: {standard} — see Output panel",
                 msg_type=MessageType.Info
             )
         else:
@@ -315,7 +317,7 @@ def expert_review_handler(ls: LanguageServer, args: list):
 
 # ── Command: Expert fix ────────────────────────────────────────────────────────
 
-@server.command("security.expert_fix")
+@server.command("security-agent.expert-fix")
 def expert_fix_handler(ls: LanguageServer, args: list):
     if len(args) < 3:
         return
@@ -377,15 +379,21 @@ def expert_fix_handler(ls: LanguageServer, args: list):
         # ✅ Correct API: ls.apply_edit() — confirmed by pygls 1.3.1 source
         ls.apply_edit(workspace_edit)
 
-        print(
-            f"\n[Expert Fix Applied]\n"
+        fix_report = (
+            f"\n✨ EXPERT FIX APPLIED — {filename}\n"
+            f"{'━'*50}\n"
             f"Issue      : {issue_type}\n"
-            f"Fix        : {fix}\n"
-            f"Explanation: {data.get('explanation', '')}\n",
-            file=sys.stderr, flush=True
+            f"Standard   : {data.get('standard', 'OWASP')}\n"
+            f"Confidence : {data.get('confidence', 0)}%\n\n"
+            f"✅ FIX APPLIED TO LINE {line_num + 1}:\n{fix}\n\n"
+            f"💡 WHY THIS IS SAFER:\n{data.get('explanation', '')}\n"
+            f"{'━'*50}"
         )
+        # ✅ Print to VS Code Output Panel
+        print(fix_report, file=sys.stderr, flush=True)
+        ls.show_message_log(fix_report, msg_type=MessageType.Info)
         ls.show_message(
-            f"✅ Expert fix applied! Standard: {data.get('standard', 'OWASP')}",
+            f"✅ Expert fix applied! Standard: {data.get('standard', 'OWASP')} — see Output panel",
             msg_type=MessageType.Info
         )
 
@@ -397,7 +405,7 @@ def expert_fix_handler(ls: LanguageServer, args: list):
 
 # ── Command: Explain issue ─────────────────────────────────────────────────────
 
-@server.command("security.explain_issue")
+@server.command("security-agent.explain-issue")
 def explain_issue_handler(ls: LanguageServer, args: list):
     if len(args) < 3:
         return
@@ -454,12 +462,11 @@ def explain_issue_handler(ls: LanguageServer, args: list):
             f"{'━'*55}\n"
         )
 
+        # ✅ Print full report to VS Code Output Panel
         print(output, file=sys.stderr, flush=True)
-        
-        # Show the actual explanation in the VS Code small box popup
-        popup_msg = f"📖 {issue_type.upper()}\n\nWHY: {explanation}\n\nFIX: {fix}"
+        ls.show_message_log(output, msg_type=MessageType.Info)
         ls.show_message(
-            popup_msg,
+            f"📖 Explanation ready — see Output panel (Domain: {domain})",
             msg_type=MessageType.Info
         )
 

@@ -62,7 +62,7 @@ async def is_ollama_running():
     return _cached_status
 
 # ── Ollama API Call ───────────────────────────────────────────────────────────
-async def call_ollama(prompt: str, model: str, timeout: int, max_tokens=600):
+async def call_ollama(prompt: str, model: str, timeout: int, max_tokens=600, keep_alive="5m"):
     try:
         async with httpx.AsyncClient() as client:
             r = await client.post(
@@ -71,7 +71,7 @@ async def call_ollama(prompt: str, model: str, timeout: int, max_tokens=600):
                     "model": model,
                     "prompt": prompt,
                     "stream": False,
-                    "keep_alive": "5m",  # Prevents instant unload, saving disk IO and RAM spikes
+                    "keep_alive": keep_alive,
                     "options": {"temperature": 0.1, "num_predict": max_tokens}
                 },
                 timeout=timeout
@@ -82,10 +82,12 @@ async def call_ollama(prompt: str, model: str, timeout: int, max_tokens=600):
         print(f"[suggester] LLM Error ({model}): {repr(e)}")
         return None
 
-# ── Objective Detection (Bypassed to save RAM) ───────────────────────────────
+# ── Objective Detection ───────────────────────────────
 async def get_file_objective(code: str):
-    """Bypassed Gemma 2 call to save memory. Returns default objective."""
-    return "General logic implementation"
+    """Restored Gemma 2 objective detection."""
+    prompt = f"What is the main objective of this code? Keep it under 10 words.\n\nCODE:\n{code[:800]}"
+    res = await call_ollama(prompt, FAST_MODEL, FAST_TIMEOUT, max_tokens=20, keep_alive="5m")
+    return res if res else "General logic implementation"
 
 # ── Domain Detection ──────────────────────────────────────────────────────────
 async def detect_domain(code: str, filename: str):
@@ -157,6 +159,18 @@ async def generate_suggestion(code: str, issue: dict, filename="code.py", mode="
     """
     issue_type = issue.get("issue_type", "security_vulnerability")
     severity   = issue.get("severity", "high")
+    target_line = issue.get("line_number", 1)
+
+    # OPTIMIZATION: Extract only the vulnerable region (10 lines before/after)
+    lines = code.splitlines()
+    target_idx = max(0, target_line - 1)
+    start_idx = max(0, target_idx - 10)
+    end_idx = min(len(lines), target_idx + 11)
+    
+    focused_code = "\n".join([
+        f"{'>>' if i == target_idx else '  '} {i+1}: {lines[i]}"
+        for i in range(start_idx, end_idx)
+    ])
 
     # 1. Fallback if Ollama is down
     if not await is_ollama_running():
@@ -172,8 +186,9 @@ async def generate_suggestion(code: str, issue: dict, filename="code.py", mode="
     if mode == "junior":
         prompt = f"""
 You are a security assistant. Briefly explain why this line of code is dangerous ({issue_type}). Keep it to 1-2 sentences.
-CODE:
-{code}
+
+CODE SNIPPET (Line {target_line}):
+{focused_code}
 
 Respond in this EXACT format:
 
@@ -183,7 +198,8 @@ WHY_BETTER:
 PROPOSED_FIX:
 (A 1-line secure fix)
 """
-        res = await call_ollama(prompt, CODE_MODEL, FAST_TIMEOUT, max_tokens=150)
+        # Use FAST_MODEL for junior to save RAM
+        res = await call_ollama(prompt, FAST_MODEL, FAST_TIMEOUT, max_tokens=150, keep_alive="5m")
         if res:
             parsed = parse_expert_response(res)
             # parse_expert_response maps WHY_BETTER -> explanation, PROPOSED_FIX -> fix
@@ -191,7 +207,7 @@ PROPOSED_FIX:
                 explanation=parsed.get("explanation", "") or "Please review the security of this line.",
                 fix=parsed.get("fix", "") or "No specific fix provided.",
                 impact="N/A", objective="Line explanation", standard="OWASP",
-                confidence=90, steps=[], mode="junior", model_used=CODE_MODEL, domain="general"
+                confidence=90, steps=[], mode="junior", model_used=FAST_MODEL, domain="general"
             )
         else:
             return Suggestion(
@@ -217,8 +233,8 @@ You are a Principal Security Architect.
 FILE OBJECTIVE: {objective}
 DOMAIN: {domain}
 
-CODE:
-{code[:800]}
+VULNERABLE CODE SNIPPET (Focused around line {target_line}):
+{focused_code}
 
 ISSUE: {issue_type}
 SEVERITY: {severity}
@@ -246,12 +262,18 @@ STEPS:
 (Numbered list of implementation steps)
 """
 
-    # 5. Call Expert Model (Phi-3 Mini)
-    res = await call_ollama(prompt, CODE_MODEL, CODE_TIMEOUT, 800)
+    # 5. Call Model based on severity
+    is_high_risk = severity in ["high", "critical"]
+    selected_model = CODE_MODEL if is_high_risk else FAST_MODEL
+    selected_timeout = CODE_TIMEOUT if is_high_risk else FAST_TIMEOUT
+    # Unload Phi-3 immediately (0) to save RAM, keep Gemma alive
+    selected_keep_alive = 0 if is_high_risk else "5m"
+
+    res = await call_ollama(prompt, selected_model, selected_timeout, 800, keep_alive=selected_keep_alive)
 
     # 6. (Removed Fallback to Fast Model to save memory)
     if not res:
-        print("[suggester] Expert model failed, no fallback to prevent OOM")
+        print(f"[suggester] {selected_model} failed, no fallback to prevent OOM")
 
     # 7. Final Response Parsing
     if res:
@@ -259,8 +281,8 @@ STEPS:
         return Suggestion(
             **parsed,
             objective=objective,
-            mode="expert_review" if severity == "critical" else "standard",
-            model_used=CODE_MODEL,
+            mode="expert_review" if is_high_risk else "standard",
+            model_used=selected_model,
             domain=domain
         )
 

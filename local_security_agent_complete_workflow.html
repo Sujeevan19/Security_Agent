@@ -1,0 +1,270 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{font-family:var(--font-sans);padding:1rem 0;max-width:680px}
+.stage-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.stage-btn{flex:1;min-width:120px;padding:10px 8px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);cursor:pointer;font-size:12px;font-weight:500;color:var(--color-text-secondary);text-align:center;transition:all .15s;line-height:1.3}
+.stage-btn:hover{background:var(--color-background-primary);color:var(--color-text-primary);border-color:var(--color-border-primary)}
+.stage-btn.active{background:var(--color-background-primary);color:var(--color-text-primary);border-color:var(--color-border-primary);border-width:1px}
+.stage-btn .icon{font-size:16px;display:block;margin-bottom:4px}
+.connector{display:flex;justify-content:center;align-items:center;height:20px;color:var(--color-text-tertiary);font-size:18px;margin:0 0 0}
+.detail-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1.25rem;margin-top:8px;min-height:280px}
+.detail-title{font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.detail-sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:16px}
+.sub-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sub-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;border-left:2px solid}
+.sub-card.purple{border-color:#7F77DD}
+.sub-card.teal{border-color:#1D9E75}
+.sub-card.amber{border-color:#BA7517}
+.sub-card.coral{border-color:#D85A30}
+.sub-card.blue{border-color:#378ADD}
+.sub-card.pink{border-color:#D4537E}
+.sub-card h4{font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px}
+.sub-card p{font-size:11px;color:var(--color-text-secondary);line-height:1.5}
+.flow-line{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--color-text-secondary)}
+.flow-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.code-block{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-secondary);line-height:1.7;margin:8px 0;border:0.5px solid var(--color-border-tertiary)}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:500;margin:2px}
+.badge.block{background:var(--color-background-danger);color:var(--color-text-danger)}
+.badge.pass{background:var(--color-background-success);color:var(--color-text-success)}
+.badge.warn{background:var(--color-background-warning);color:var(--color-text-warning)}
+.score-row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:11px;color:var(--color-text-secondary)}
+.score-bar{height:6px;border-radius:3px;background:var(--color-border-tertiary);flex:1;overflow:hidden}
+.score-fill{height:100%;border-radius:3px;transition:width .4s}
+.nav-row{display:flex;gap:8px;margin-top:12px}
+.nav-btn{padding:6px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;font-size:12px;color:var(--color-text-secondary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.highlight{color:var(--color-text-primary);font-weight:500}
+</style>
+<div class="wrap">
+<h2 class="sr-only">Complete workflow of the local AI security agent project</h2>
+
+<div class="stage-row" id="stages">
+  <button class="stage-btn active" onclick="show(0)"><span class="icon">✍️</span>Developer writes code</button>
+  <button class="stage-btn" onclick="show(1)"><span class="icon">🔍</span>IDE real-time scan</button>
+  <button class="stage-btn" onclick="show(2)"><span class="icon">🧠</span>Local backend brain</button>
+  <button class="stage-btn" onclick="show(3)"><span class="icon">📚</span>Domain RAG engine</button>
+</div>
+<div class="stage-row">
+  <button class="stage-btn" onclick="show(4)"><span class="icon">🤖</span>Local LLM suggestion</button>
+  <button class="stage-btn" onclick="show(5)"><span class="icon">🚦</span>Decision engine</button>
+  <button class="stage-btn" onclick="show(6)"><span class="icon">🔒</span>Git firewall</button>
+  <button class="stage-btn" onclick="show(7)"><span class="icon">📋</span>Audit & memory</button>
+</div>
+
+<div class="detail-card" id="detail"></div>
+</div>
+
+<script>
+const stages = [
+{
+  title:"Developer writes code",
+  sub:"The entry point — everything begins here, in any IDE the developer uses",
+  color:"#7F77DD",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card purple"><h4>Any IDE supported</h4><p>VS Code, Cursor, Windsurf, Neovim, JetBrains — all connected via LSP protocol</p></div>
+    <div class="sub-card teal"><h4>Trigger events</h4><p>Agent activates on file save, after typing pause (300ms debounce), or manual scan</p></div>
+    <div class="sub-card amber"><h4>What gets sent</h4><p>Only the current file content sent to localhost:8765 — nothing touches the internet</p></div>
+    <div class="sub-card coral"><h4>Zero IDE dependency</h4><p>File watcher fallback means even Notepad users are protected automatically</p></div>
+  </div>
+  <div class="code-block">
+<span style="color:var(--color-text-info)"># Developer types this innocent-looking code:</span>
+jwt_secret = "myCompanySecretKey2024"
+db_url = "postgres://admin:p4ssw0rd@prod-db"
+name = "secret-key"  <span style="color:var(--color-text-warning)"># ← looks harmless</span>
+  </div>
+  <div class="flow-line"><div class="flow-dot" style="background:#7F77DD"></div>LSP server detects textDocument/didSave event and forwards code to local backend</div>
+  `
+},
+{
+  title:"IDE real-time scan",
+  sub:"The LSP bridge — translates between your IDE and the security backend",
+  color:"#1D9E75",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card teal"><h4>Regex pattern scan</h4><p>Catches known secrets — AWS keys (AKIA...), GitHub tokens (ghp_...), Stripe live keys</p></div>
+    <div class="sub-card purple"><h4>Shannon entropy</h4><p>Mathematical randomness check — real secrets score above 4.0. Human text scores below 3.5</p></div>
+    <div class="sub-card amber"><h4>AST analysis</h4><p>Reads code as Python/JS understands it — catches dict keys, config objects, not just variables</p></div>
+    <div class="sub-card coral"><h4>Variable semantics</h4><p>Scores variable names — "secret", "token", "key", "password" add points to suspicion score</p></div>
+  </div>
+  <div class="score-row"><span style="min-width:140px">jwt_secret = "..."</span><div class="score-bar"><div class="score-fill" style="width:92%;background:#E24B4A"></div></div><span><b>92</b> — BLOCK</span></div>
+  <div class="score-row"><span style="min-width:140px">db_url with password</span><div class="score-bar"><div class="score-fill" style="width:85%;background:#E24B4A"></div></div><span><b>85</b> — BLOCK</span></div>
+  <div class="score-row"><span style="min-width:140px">name = "secret-key"</span><div class="score-bar"><div class="score-fill" style="width:71%;background:#BA7517"></div></div><span><b>71</b> — WARN</span></div>
+  <div class="score-row"><span style="min-width:140px">user = "john"</span><div class="score-bar"><div class="score-fill" style="width:5%;background:#1D9E75"></div></div><span><b>5</b> — safe</span></div>
+  <div style="margin-top:10px">
+    <span class="badge block">BLOCK ≥70</span>
+    <span class="badge warn">WARN 40–69</span>
+    <span class="badge pass">SAFE &lt;40</span>
+  </div>
+  `
+},
+{
+  title:"Local backend brain",
+  sub:"FastAPI server running on localhost:8765 — the orchestrator of everything",
+  color:"#378ADD",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card blue"><h4>Request router</h4><p>Receives code, detects language (Python/JS/Java/Go), routes to correct scanner pipeline</p></div>
+    <div class="sub-card teal"><h4>Semgrep scanner</h4><p>Static analysis with 3000+ rules — catches SQL injection, XSS, unsafe APIs, insecure patterns</p></div>
+    <div class="sub-card amber"><h4>Bandit (Python)</h4><p>Python-specific deep scan — subprocess injection, pickle usage, weak crypto, hardcoded passwords</p></div>
+    <div class="sub-card purple"><h4>Dependency scanner</h4><p>Checks requirements.txt / package.json against local CVE database — no external calls</p></div>
+  </div>
+  <div class="code-block">
+<span style="color:var(--color-text-info)"># What the backend receives and processes:</span>
+POST localhost:8765/scan
+{
+  "code": "jwt_secret = 'myKey'...",
+  "language": "python",
+  "filename": "config.py",
+  "domain": "banking"  <span style="color:var(--color-text-warning)"># auto-detected</span>
+}
+  </div>
+  <div class="flow-line"><div class="flow-dot" style="background:#378ADD"></div>All 4 scanners run in parallel — total scan time target: under 800ms</div>
+  <div class="flow-line"><div class="flow-dot" style="background:#378ADD"></div>Results merged and scored, then passed to Domain RAG engine for context enrichment</div>
+  `
+},
+{
+  title:"Domain RAG engine",
+  sub:"The intelligence layer — knows the difference between banking code and gaming code",
+  color:"#BA7517",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card amber"><h4>Domain detector</h4><p>Classifies code domain from imports, filenames, function names — banking, healthcare, gaming, etc.</p></div>
+    <div class="sub-card teal"><h4>Universal index</h4><p>OWASP Top 10, CWE database, SANS rules — applies to all domains always</p></div>
+    <div class="sub-card purple"><h4>Domain index</h4><p>PCI-DSS for banking, HIPAA for healthcare, SCSVS for Web3 — loaded per detection</p></div>
+    <div class="sub-card coral"><h4>Codebase index</h4><p>Learns your company's own patterns — "our JWT always looks like X", "our DB pattern is Y"</p></div>
+  </div>
+  <div class="flow-line"><div class="flow-dot" style="background:#BA7517"></div><span><b>Vector DB:</b> LanceDB (MVP) → Qdrant (production) — fully local, no cloud</span></div>
+  <div class="flow-line"><div class="flow-dot" style="background:#BA7517"></div><span><b>Embeddings:</b> nomic-embed-text via Ollama — runs on your machine</span></div>
+  <div class="flow-line"><div class="flow-dot" style="background:#BA7517"></div><span><b>Query:</b> "JWT secret hardcoded" + domain="banking" → retrieves PCI-DSS 8.3 context</span></div>
+  <div class="code-block">
+Banking domain detected →
+  Retrieved: PCI-DSS rule 8.3 (MFA for admin access)
+  Retrieved: OWASP A02 Cryptographic Failures
+  Retrieved: Your company pattern: "use vault.get_secret()"
+  Merged context → sent to local LLM
+  </div>
+  `
+},
+{
+  title:"Local LLM suggestion",
+  sub:"CodeLlama / Mistral via Ollama — runs 100% on your machine, zero cloud calls",
+  color:"#D85A30",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card coral"><h4>Explanation</h4><p>Why is this dangerous? Explains the vulnerability in plain English — or "junior dev mode" with analogies</p></div>
+    <div class="sub-card purple"><h4>Secure fix</h4><p>Generates the corrected code using your company's patterns from the codebase RAG index</p></div>
+    <div class="sub-card teal"><h4>Confidence score</h4><p>Rates how certain the fix is correct — "85% confident" shown to developer</p></div>
+    <div class="sub-card amber"><h4>Blast radius</h4><p>Maps which other files import this function — shows total exposure if exploited</p></div>
+  </div>
+  <div class="code-block">
+<span style="color:var(--color-text-danger)">🚨 Line 1: Hardcoded JWT secret detected</span>
+<span style="color:var(--color-text-warning)">   Severity: CRITICAL | PCI-DSS violation</span>
+
+<span style="color:var(--color-text-secondary)">Why this is dangerous:</span>
+Anyone with repo access can use this key to forge
+tokens and impersonate any user in your system.
+
+<span style="color:var(--color-text-secondary)">Secure fix (confidence: 91%):</span>
+<span style="color:var(--color-text-success)">jwt_secret = os.environ.get('JWT_SECRET')</span>
+
+<span style="color:var(--color-text-secondary)">Blast radius: 3 files import this config</span>
+→ auth/login.py, api/middleware.py, tests/test_auth.py
+  </div>
+  `
+},
+{
+  title:"Decision engine",
+  sub:"The judge — decides what to block, warn, log, or allow based on policy rules",
+  color:"#D4537E",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card pink"><h4>Severity assignment</h4><p>Critical / High / Medium / Low — based on combined scanner score + domain rules + entropy</p></div>
+    <div class="sub-card teal"><h4>Policy enforcement</h4><p>Company-specific rules loaded from config — "no plaintext passwords", "must use vault.get_secret()"</p></div>
+    <div class="sub-card amber"><h4>False positive learning</h4><p>Developer marks a warning as "not applicable" — agent learns locally, stops flagging that pattern</p></div>
+    <div class="sub-card purple"><h4>Security debt heatmap</h4><p>Tracks which files accumulate the most warnings over time — stored in local SQLite, shown as risk map</p></div>
+  </div>
+  <div class="flow-line"><div class="flow-dot" style="background:#D4537E"></div>Score ≥ 70 + CRITICAL → <span class="badge block" style="margin-left:4px">BLOCK commit + show fix</span></div>
+  <div class="flow-line"><div class="flow-dot" style="background:#D4537E"></div>Score 40–69 → <span class="badge warn" style="margin-left:4px">WARN in IDE + log to audit</span></div>
+  <div class="flow-line"><div class="flow-dot" style="background:#D4537E"></div>Score &lt; 40 → <span class="badge pass" style="margin-left:4px">Allow + silent log</span></div>
+  <div class="flow-line"><div class="flow-dot" style="background:#D4537E"></div>All decisions stored locally in SQLite for audit trail — never sent anywhere</div>
+  `
+},
+{
+  title:"Git firewall",
+  sub:"Three walls between vulnerable code and your remote repository",
+  color:"#0F6E56",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card teal"><h4>Layer 1 — pre-commit</h4><p>Scans staged diff before commit object is created. Secret never enters git history at all</p></div>
+    <div class="sub-card amber"><h4>Layer 2 — pre-push</h4><p>Final scan of all unpushed commits. Catches anything that bypassed pre-commit with --no-verify</p></div>
+    <div class="sub-card purple"><h4>Global git hook</h4><p>Installed once, protects every repo on the machine automatically — new clones included</p></div>
+    <div class="sub-card coral"><h4>panic command</h4><p>If secret was already pushed — guided step-by-step recovery: revoke, rewrite history, force push</p></div>
+  </div>
+  <div class="code-block">
+<span style="color:var(--color-text-danger)">❌ COMMIT BLOCKED by Security Agent</span>
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+<span style="color:var(--color-text-danger)">  🚨 config.py line 1: JWT_SECRET hardcoded</span>
+     → Move to: os.environ.get('JWT_SECRET')
+
+<span style="color:var(--color-text-danger)">  🚨 .env is staged — add to .gitignore!</span>
+     → Run: git rm --cached .env
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Fix issues above, then commit again.
+  </div>
+  <div class="flow-line"><div class="flow-dot" style="background:#0F6E56"></div>This is the feature born from your exact painful experience — secrets never reach GitHub</div>
+  `
+},
+{
+  title:"Audit & memory",
+  sub:"The learning layer — your agent gets smarter about your codebase over time",
+  color:"#533AB7",
+  content:`
+  <div class="sub-grid">
+    <div class="sub-card purple"><h4>Local audit log</h4><p>Every scan, every block, every fix stored in SQLite — security team can review without cloud</p></div>
+    <div class="sub-card teal"><h4>Commit fingerprinting</h4><p>New commits compared against your company's past incidents — warns if pattern matches old bug</p></div>
+    <div class="sub-card amber"><h4>Codebase RAG update</h4><p>Agent continuously learns your repo patterns — gets smarter about your specific stack over time</p></div>
+    <div class="sub-card coral"><h4>Security heatmap</h4><p>Which files are riskiest? Managers see a file-level risk map — all from local data, zero cloud</p></div>
+  </div>
+  <div class="code-block">
+<span style="color:var(--color-text-info)"># Local SQLite audit trail (sample)</span>
+timestamp | file        | issue_type    | action  | resolved
+----------|-------------|---------------|---------|--------
+10:21:03  | config.py   | JWT_SECRET    | BLOCKED | yes
+10:22:17  | api/auth.py | SQL_INJECTION | WARNED  | no
+10:45:00  | models.py   | SAFE          | ALLOWED | —
+
+<span style="color:var(--color-text-warning)"># Commit fingerprint match:</span>
+"This SQL pattern matches your March incident
+ in orders-service. Review carefully."
+  </div>
+  `
+}
+];
+
+let current = 0;
+
+function show(i){
+  current = i;
+  document.querySelectorAll('.stage-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+  const s = stages[i];
+  document.getElementById('detail').innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${s.color};flex-shrink:0"></div>
+      <div>
+        <div class="detail-title">${s.title}</div>
+        <div class="detail-sub">${s.sub}</div>
+      </div>
+    </div>
+    ${s.content}
+    <div class="nav-row">
+      ${i>0?`<button class="nav-btn" onclick="show(${i-1})">← Previous</button>`:''}
+      ${i<stages.length-1?`<button class="nav-btn" onclick="show(${i+1})">Next →</button>`:''}
+      <button class="nav-btn" onclick="sendPrompt('Tell me more about the ${s.title.toLowerCase()} in the security agent project')" style="margin-left:auto">Ask more ↗</button>
+    </div>
+  `;
+}
+
+show(0);
+</script>

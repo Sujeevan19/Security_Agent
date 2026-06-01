@@ -31,18 +31,22 @@ function getPythonPath(extensionPath) {
 
 // ── Backend health check ───────────────────────────────────────────────────────
 async function checkBackend(url) {
-    try {
-        const http = require('http');
-        return new Promise((resolve) => {
-            const req = http.get(`${url}/health`, (res) => {
-                resolve(res.statusCode === 200);
-            });
-            req.on('error', () => resolve(false));
-            req.setTimeout(2000, () => { req.destroy(); resolve(false); });
+    const http = require('http');
+    const check = () => new Promise((resolve) => {
+        const req = http.get(`${url}/health`, (res) => {
+            resolve(res.statusCode === 200);
         });
-    } catch {
-        return false;
+        req.on('error', () => resolve(false));
+        req.setTimeout(5000, () => { req.destroy(); resolve(false); });
+    });
+
+    // Try twice with a small delay
+    let up = await check();
+    if (!up) {
+        await new Promise(r => setTimeout(r, 1000));
+        up = await check();
     }
+    return up;
 }
 
 // ── Call /suggest endpoint from extension side ─────────────────────────────────
@@ -87,6 +91,9 @@ async function activate(context) {
     const vscode = require('vscode');
 
     outputChannel = window.createOutputChannel('Security Agent');
+    outputChannel.appendLine('==================================================');
+    outputChannel.appendLine('[security-agent] 🚀 OUTPUT CHANNEL ACTIVE');
+    outputChannel.appendLine('==================================================');
     outputChannel.appendLine('[security-agent] Extension activating...');
 
     const projectRoot = path.join(context.extensionPath, '..');
@@ -210,64 +217,67 @@ async function activate(context) {
     // They forward execution to the LSP server via workspace/executeCommand.
     const { commands } = require('vscode');
 
+    const safeRegister = (id, handler) => {
+        try {
+            context.subscriptions.push(commands.registerCommand(id, handler));
+        } catch (e) {
+            outputChannel.appendLine(`[security-agent] Command ${id} already exists, skipping...`);
+        }
+    };
+
     // ── Command: Show output panel ─────────────────────────────────────────────
-    context.subscriptions.push(
-        commands.registerCommand('securityAgent.showOutput', () => {
-            outputChannel.show();
-        })
-    );
+    safeRegister('securityAgent.showOutput', () => {
+        outputChannel.show();
+    });
 
     // ── Command: Expert review — forward to LSP server ─────────────────────────
-    context.subscriptions.push(
-        commands.registerCommand('security.expert_review', async (uri) => {
-            outputChannel.appendLine(`[security-agent] Expert review requested: ${uri}`);
-            try {
-                await client.sendRequest('workspace/executeCommand', {
-                    command:   'security.expert_review',
-                    arguments: [uri]
-                });
-            } catch (err) {
-                outputChannel.appendLine(`[ERROR] expert_review: ${err.message}`);
-                window.showErrorMessage(`Expert review failed: ${err.message}`);
-            }
-        })
-    );
+    safeRegister('security-agent.expert-review', async (uri) => {
+        outputChannel.show(true); // Focus the panel immediately
+        outputChannel.appendLine(`[security-agent] Expert review requested: ${uri}`);
+        try {
+            await client.sendRequest('workspace/executeCommand', {
+                command:   'security-agent.expert-review',
+                arguments: [uri]
+            });
+        } catch (err) {
+            outputChannel.appendLine(`[ERROR] expert_review: ${err.message}`);
+            window.showErrorMessage(`Expert review failed: ${err.message}`);
+        }
+    });
 
     // ── Command: Expert fix — forward to LSP server ────────────────────────────
-    context.subscriptions.push(
-        commands.registerCommand('security.expert_fix', async (uri, issueType, lineNum) => {
-            outputChannel.appendLine(
-                `[security-agent] Expert fix: ${issueType} line ${lineNum}`
-            );
-            try {
-                await client.sendRequest('workspace/executeCommand', {
-                    command:   'security.expert_fix',
-                    arguments: [uri, issueType, lineNum]
-                });
-            } catch (err) {
-                outputChannel.appendLine(`[ERROR] expert_fix: ${err.message}`);
-                window.showErrorMessage(`Expert fix failed: ${err.message}`);
-            }
-        })
-    );
+    safeRegister('security-agent.expert-fix', async (uri, issueType, lineNum) => {
+        outputChannel.show(true); // Focus the panel immediately
+        outputChannel.appendLine(
+            `[security-agent] Expert fix: ${issueType} line ${lineNum}`
+        );
+        try {
+            await client.sendRequest('workspace/executeCommand', {
+                command:   'security-agent.expert-fix',
+                arguments: [uri, issueType, lineNum]
+            });
+        } catch (err) {
+            outputChannel.appendLine(`[ERROR] expert_fix: ${err.message}`);
+            window.showErrorMessage(`Expert fix failed: ${err.message}`);
+        }
+    });
 
     // ── Command: Explain issue — forward to LSP server ─────────────────────────
-    context.subscriptions.push(
-        commands.registerCommand('security.explain_issue', async (uri, issueType, lineNum) => {
-            outputChannel.appendLine(
-                `[security-agent] Explain: ${issueType} line ${lineNum}`
-            );
-            try {
-                await client.sendRequest('workspace/executeCommand', {
-                    command:   'security.explain_issue',
-                    arguments: [uri, issueType, lineNum]
-                });
-            } catch (err) {
-                outputChannel.appendLine(`[ERROR] explain_issue: ${err.message}`);
-                window.showErrorMessage(`Explain failed: ${err.message}`);
-            }
-        })
-    );
+    safeRegister('security-agent.explain-issue', async (uri, issueType, lineNum) => {
+        outputChannel.show(true); // Focus the panel immediately
+        outputChannel.appendLine(
+            `[security-agent] Explain: ${issueType} line ${lineNum}`
+        );
+        try {
+            await client.sendRequest('workspace/executeCommand', {
+                command:   'security-agent.explain-issue',
+                arguments: [uri, issueType, lineNum]
+            });
+        } catch (err) {
+            outputChannel.appendLine(`[ERROR] explain_issue: ${err.message}`);
+            window.showErrorMessage(`Explain failed: ${err.message}`);
+        }
+    });
 
     outputChannel.appendLine('[security-agent] Commands registered');
 
@@ -314,7 +324,7 @@ async function activate(context) {
                             vscode.CodeActionKind.QuickFix
                         );
                         fixAction.command = {
-                            command:   'security.expert_fix',
+                            command:   'security-agent.expert-fix',
                             title:     'Expert Fix',
                             arguments: [uri, issueType, lineNum]
                         };
@@ -328,7 +338,7 @@ async function activate(context) {
                             vscode.CodeActionKind.QuickFix
                         );
                         explainAction.command = {
-                            command:   'security.explain_issue',
+                            command:   'security-agent.explain-issue',
                             title:     'Explain Issue',
                             arguments: [uri, issueType, lineNum]
                         };
@@ -342,7 +352,7 @@ async function activate(context) {
                         vscode.CodeActionKind.RefactorRewrite
                     );
                     reviewAction.command = {
-                        command:   'security.expert_review',
+                        command:   'security-agent.expert-review',
                         title:     'Expert Review',
                         arguments: [document.uri.toString()]
                     };

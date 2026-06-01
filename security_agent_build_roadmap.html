@@ -1,0 +1,583 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+.wrap{padding:1rem 0}
+.phase-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.ptab{padding:7px 14px;border:0.5px solid var(--color-border-secondary);border-radius:20px;background:transparent;cursor:pointer;font-size:12px;font-weight:500;color:var(--color-text-secondary);white-space:nowrap;transition:all .15s}
+.ptab:hover{background:var(--color-background-secondary)}
+.ptab.active{background:var(--color-background-primary);color:var(--color-text-primary);border-color:var(--color-border-primary);border-width:1px}
+.phase-label{font-size:11px;font-weight:500;letter-spacing:.05em;color:var(--color-text-tertiary);text-transform:uppercase;margin-bottom:12px}
+.phase-title{font-size:18px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px}
+.phase-desc{font-size:13px;color:var(--color-text-secondary);margin-bottom:20px;line-height:1.6}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;cursor:pointer;transition:border-color .15s}
+.step:hover{border-color:var(--color-border-secondary)}
+.step.open{border-color:var(--color-border-primary)}
+.step-header{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.step-info{flex:1}
+.step-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.step-tag{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.step-arrow{font-size:12px;color:var(--color-text-tertiary);transition:transform .2s}
+.step.open .step-arrow{transform:rotate(180deg)}
+.step-body{padding:0 14px 14px;display:none;border-top:0.5px solid var(--color-border-tertiary);margin-top:0;padding-top:14px}
+.step.open .step-body{display:block}
+.checklist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.checklist li{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--color-text-secondary);line-height:1.6}
+.check-dot{width:16px;height:16px;border-radius:50%;border:0.5px solid var(--color-border-secondary);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center}
+.check-dot span{font-size:9px}
+.tools-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tool-pill{font-size:11px;padding:3px 10px;border-radius:20px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary)}
+.warn-box{background:var(--color-background-warning);border:0.5px solid var(--color-border-warning);border-radius:var(--border-radius-md);padding:10px 12px;margin-top:10px;font-size:12px;color:var(--color-text-warning);line-height:1.6;border-left:2px solid;border-radius:0}
+.tip-box{background:var(--color-background-info);border-left:2px solid var(--color-border-info);padding:10px 12px;margin-top:10px;font-size:12px;color:var(--color-text-info);line-height:1.6}
+.progress-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.progress-bar{flex:1;height:4px;background:var(--color-background-secondary);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .3s}
+.progress-label{font-size:11px;color:var(--color-text-tertiary);min-width:60px;text-align:right}
+.nav-row{display:flex;gap:8px;margin-top:16px;justify-content:space-between}
+.nav-btn{padding:7px 16px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;font-size:12px;color:var(--color-text-secondary)}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.deliverable{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--color-background-success);border-radius:var(--border-radius-md);margin-top:10px;font-size:12px;color:var(--color-text-success)}
+</style>
+<div class="wrap">
+<h2 class="sr-only">Step-by-step build roadmap for the local AI security agent project</h2>
+<div class="phase-tabs" id="phaseTabs"></div>
+<div class="progress-row">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+<div id="phaseContent"></div>
+<div class="nav-row">
+  <button class="nav-btn" id="prevBtn" onclick="changePhase(-1)">← Previous phase</button>
+  <button class="nav-btn" onclick="sendPrompt('Help me build phase ' + (currentPhase+1) + ': ' + phases[currentPhase].title)">Start this phase ↗</button>
+  <button class="nav-btn" id="nextBtn" onclick="changePhase(1)">Next phase →</button>
+</div>
+</div>
+
+<script>
+const phases = [
+{
+  title:"Environment setup",
+  duration:"Day 1",
+  color:"#7F77DD",
+  fillColor:"#EEEDFE",
+  desc:"Before writing a single line of project code, get your machine ready with all tools installed and verified working independently.",
+  steps:[
+    {
+      name:"Install Python 3.11+ and create virtual environment",
+      tag:"Foundation — everything runs on this",
+      checks:[
+        "Install Python 3.11 or higher from python.org",
+        "Create a project folder: security-agent/",
+        "Inside it, create a virtual environment (python -m venv venv)",
+        "Activate it and verify with 'python --version'",
+        "Install pip-tools for clean dependency management"
+      ],
+      tools:["Python 3.11","pip","venv"],
+      tip:"Name your venv folder 'venv' — most .gitignore templates already exclude it"
+    },
+    {
+      name:"Install and test Ollama with CodeLlama",
+      tag:"Your local LLM — the brain of the agent",
+      checks:[
+        "Download Ollama from ollama.ai for your OS (Mac/Linux/Windows)",
+        "Run 'ollama pull codellama' — this downloads the model (~4GB)",
+        "Test it works: ollama run codellama 'explain SQL injection in one line'",
+        "Also pull nomic-embed-text for embeddings: ollama pull nomic-embed-text",
+        "Verify Ollama API at localhost:11434 is responding"
+      ],
+      tools:["Ollama","CodeLlama 7B","nomic-embed-text"],
+      warn:"CodeLlama needs ~8GB RAM to run. If your machine has less, pull codellama:7b-code-q4 (quantized, smaller)",
+    },
+    {
+      name:"Install security scanning tools",
+      tag:"Your static analysis engines",
+      checks:[
+        "pip install bandit — Python vulnerability scanner",
+        "pip install semgrep — multi-language scanner",
+        "Test bandit: create a file with 'import subprocess; subprocess.call(input())' and run bandit on it",
+        "Test semgrep: run 'semgrep --config auto' on that same file",
+        "Both should report issues — if they do, they're working"
+      ],
+      tools:["Bandit","Semgrep","semgrep-rules"],
+      tip:"Run both tools on a sample vulnerable file before integrating them — understand their output format first"
+    },
+    {
+      name:"Set up FastAPI backend skeleton",
+      tag:"Your local server — runs on localhost:8765",
+      checks:[
+        "pip install fastapi uvicorn pydantic",
+        "Create backend/main.py with a basic FastAPI app",
+        "Add one test route: GET /health that returns {status: ok}",
+        "Run it: uvicorn backend.main:app --port 8765",
+        "Open browser at localhost:8765/health and confirm response"
+      ],
+      tools:["FastAPI","Uvicorn","Pydantic"],
+      tip:"localhost:8765 is your port — 8000 is too commonly used by other tools and causes conflicts"
+    }
+  ],
+  deliverable:"Ollama responds, Bandit finds bugs, Semgrep finds bugs, FastAPI says 'ok' — 4 independent tools verified"
+},
+{
+  title:"Secret detection engine",
+  duration:"Days 2–4",
+  color:"#D85A30",
+  fillColor:"#FAECE7",
+  desc:"Build the core detection logic — the part that solves your original painful experience with git. This is the most important module.",
+  steps:[
+    {
+      name:"Build the regex pattern library",
+      tag:"Catches known secrets — AWS, GitHub, Stripe, JWT",
+      checks:[
+        "Create scanner/patterns.py with a dictionary of known secret patterns",
+        "Add patterns for: AWS keys, GitHub tokens, Stripe keys, Google API keys, JWT tokens, private key headers",
+        "Add database URL patterns: postgres://, mysql://, mongodb:// with credentials",
+        "Write a function that takes a string and returns which patterns match",
+        "Test against sample strings for each pattern type"
+      ],
+      tools:["Python re module","regex patterns"],
+      tip:"Store patterns as a dict with name as key and regex as value — easier to add new ones later"
+    },
+    {
+      name:"Implement Shannon entropy calculator",
+      tag:"Catches unknown secrets — anything suspiciously random",
+      checks:[
+        "Create scanner/entropy.py",
+        "Implement the Shannon entropy formula (math.log2 based)",
+        "Write is_likely_secret(value, threshold=4.0) function",
+        "Test with normal strings (should score low) vs random strings (should score high)",
+        "Calibrate your threshold — test 'hello world', 'AKIAIOSFODNN7EXAMPLE', 'myPassword123'"
+      ],
+      tools:["Python math module","collections.Counter"],
+      warn:"Entropy alone causes false positives on UUIDs and hashes — it must be combined with variable name analysis"
+    },
+    {
+      name:"Build AST-based variable analyzer",
+      tag:"Reads code structure — catches secrets in dicts, configs, objects",
+      checks:[
+        "Create scanner/ast_scanner.py",
+        "Use Python's built-in 'ast' module to parse source code",
+        "Walk the AST tree looking for ast.Assign nodes",
+        "Extract variable name (target) and value for each assignment",
+        "Also handle ast.Dict nodes — catch {\"jwt_secret\": \"value\"} patterns",
+        "Return a list of (variable_name, value, line_number) tuples"
+      ],
+      tools:["Python ast module"],
+      tip:"Print the AST of a small test file first: ast.dump(ast.parse(code)) — seeing the structure makes it much clearer"
+    },
+    {
+      name:"Build the scoring engine",
+      tag:"Combines all signals into one verdict — the judge",
+      checks:[
+        "Create scanner/scorer.py",
+        "Define SECRET_VARIABLE_SIGNALS dict with critical/high/medium keyword lists",
+        "Write score_assignment(var_name, value) that adds points from each signal",
+        "Variable name match → +30 to +50 pts depending on severity",
+        "Entropy > 4.5 → +40 pts, entropy 4.0-4.5 → +25 pts",
+        "Value contains secret keywords → +30 pts",
+        "Define thresholds: ≥70 = BLOCK, 40-69 = WARN, <40 = SAFE",
+        "Return score + reasons list for display to developer"
+      ],
+      tools:["Python dataclasses"],
+      tip:"Print scores for 20 test strings before moving on — tune the thresholds until results feel right"
+    }
+  ],
+  deliverable:"A Python function that takes code as input and returns a list of flagged variables with scores and reasons"
+},
+{
+  title:"FastAPI backend",
+  duration:"Days 5–7",
+  color:"#378ADD",
+  fillColor:"#E6F1FB",
+  desc:"Wire all the scanners together into one backend that the IDE and git hooks will talk to. This is the orchestration layer.",
+  steps:[
+    {
+      name:"Create the /scan endpoint",
+      tag:"Main entry point — receives code, returns issues",
+      checks:[
+        "Add POST /scan route to backend/main.py",
+        "Accept JSON body with: code (string), language (string), filename (string)",
+        "Call your regex scanner, entropy scanner, AST scanner, and Bandit in sequence",
+        "Merge all results into one unified list",
+        "Return JSON: {issues: [...], blocked: bool, scan_time_ms: int}",
+        "Test with curl or Postman sending a sample Python file"
+      ],
+      tools:["FastAPI","subprocess (for Bandit)","asyncio"],
+      tip:"Run Bandit by writing the code to a temp file, calling subprocess, parsing its JSON output, then deleting the temp file"
+    },
+    {
+      name:"Add language detection",
+      tag:"Routes code to the right scanner combination",
+      checks:[
+        "Detect language from filename extension (.py, .js, .ts, .java, .go)",
+        "If Python → run Bandit + AST scanner + entropy + regex",
+        "If JS/TS → run Semgrep + entropy + regex (no Bandit)",
+        "If unknown → run only regex + entropy (safe fallback)",
+        "Add 'language' field to scan response"
+      ],
+      tools:["pathlib","Semgrep CLI"]
+    },
+    {
+      name:"Add the /scan-commit endpoint",
+      tag:"Used by pre-commit hook — scans only staged diff",
+      checks:[
+        "Add POST /scan-commit route",
+        "Accept: diff (string), files (list of strings)",
+        "Parse the diff to extract only added lines (lines starting with +)",
+        "Run scanners only on added lines — not the whole file",
+        "Return: {blocked: bool, issues: list with file+line info}",
+        "This is what your git hook will call"
+      ],
+      tools:["FastAPI","diff parsing logic"]
+    },
+    {
+      name:"Connect Ollama for LLM suggestions",
+      tag:"Generates human-readable explanations and code fixes",
+      checks:[
+        "Add POST /suggest route that calls Ollama API at localhost:11434",
+        "Send: the vulnerable code snippet + detected issue type + domain",
+        "Prompt template: 'Here is vulnerable code: ... The issue is: ... Provide: 1) why dangerous 2) secure fix'",
+        "Parse the response and return structured JSON",
+        "Add timeout handling — if Ollama is slow, return a simpler static suggestion",
+        "Call /suggest only when scanner finds issues — not on every save"
+      ],
+      tools:["Ollama API","httpx (async HTTP)"],
+      warn:"Ollama can take 3-8 seconds on first call. Show 'analyzing...' in IDE while waiting. Cache suggestions for identical issues"
+    }
+  ],
+  deliverable:"curl localhost:8765/scan with vulnerable code returns issues with explanations and suggested fixes"
+},
+{
+  title:"Git firewall",
+  duration:"Days 8–9",
+  color:"#1D9E75",
+  fillColor:"#E1F5EE",
+  desc:"This is the feature born directly from your painful experience. Build it carefully — it's the most immediately valuable thing in the whole project.",
+  steps:[
+    {
+      name:"Write the pre-commit hook script",
+      tag:"Shell script that runs before every git commit",
+      checks:[
+        "Create hooks/pre-commit as a bash script (no .sh extension — git requires exact name)",
+        "Make it executable: chmod +x hooks/pre-commit",
+        "Script logic: get staged files with 'git diff --cached --name-only'",
+        "Get the staged diff: 'git diff --cached'",
+        "Send diff via curl POST to localhost:8765/scan-commit",
+        "Parse the JSON response — if blocked=true, print issues and exit 1",
+        "If blocked=false, print success and exit 0",
+        "Test by staging a file with a hardcoded secret and running git commit"
+      ],
+      tools:["bash","curl","git diff"],
+      tip:"Use 'exit 1' to block the commit and 'exit 0' to allow it — that's all git cares about"
+    },
+    {
+      name:"Write the pre-push hook",
+      tag:"Second wall — catches what pre-commit missed",
+      checks:[
+        "Create hooks/pre-push as a bash script",
+        "Get all commits being pushed: 'git log origin/HEAD..HEAD -p'",
+        "Send full diff to localhost:8765/scan-push endpoint",
+        "Block with exit 1 if secrets found in any commit",
+        "Include which commit and line the secret was found in",
+        "Test by bypassing pre-commit with --no-verify and attempting push"
+      ],
+      tools:["bash","git log","curl"]
+    },
+    {
+      name:"Build the auto-installer",
+      tag:"One command installs hooks into any repo",
+      checks:[
+        "Create install.py (or install.sh) script",
+        "Script copies pre-commit and pre-push into .git/hooks/ of current repo",
+        "Also optionally configure global git hooks: git config --global core.hooksPath",
+        "Verify backend is running — warn user if localhost:8765 is not responding",
+        "Print clear success/failure messages",
+        "Test: run installer in a fresh test repo, then try committing a secret"
+      ],
+      tools:["Python shutil","git config"],
+      tip:"Global hooks (core.hooksPath) protect every repo automatically — this is the enterprise killer feature"
+    },
+    {
+      name:"Build the 'panic' CLI command",
+      tag:"Guided recovery when a secret was already pushed",
+      checks:[
+        "Create cli/panic.py",
+        "Step 1: scan recent git log for secrets",
+        "Step 2: ask user 'has this been pushed?' (y/n)",
+        "If not pushed: output exact commands to undo last commit and recommit cleanly",
+        "If pushed: output exact git filter-branch commands + force push instructions",
+        "Always: remind user to rotate/revoke the exposed key immediately",
+        "Always: offer to add the file to .gitignore automatically"
+      ],
+      tools:["Python subprocess","git commands"],
+      warn:"Document clearly: even after history rewrite, assume the secret is compromised. Always rotate keys."
+    }
+  ],
+  deliverable:"git commit with a hardcoded secret gets blocked with a clear message. git commit --no-verify followed by git push also gets blocked"
+},
+{
+  title:"LSP server + IDE bridge",
+  duration:"Days 10–12",
+  color:"#D4537E",
+  fillColor:"#FBEAF0",
+  desc:"This makes your agent appear inside any IDE as native red/yellow underlines — the same way ESLint or Pylint warnings appear. Developers see warnings without learning any new UI.",
+  steps:[
+    {
+      name:"Set up pygls LSP server skeleton",
+      tag:"The bridge between IDE and your backend",
+      checks:[
+        "pip install pygls lsprotocol",
+        "Create lsp/server.py",
+        "Initialize a LanguageServer with name 'security-agent' and version '0.1'",
+        "Register for the textDocument/didSave event",
+        "In the handler: get the document content, print it to console for now",
+        "Run the server: python lsp/server.py",
+        "Verify it starts without errors"
+      ],
+      tools:["pygls","lsprotocol","Python stdio"]
+    },
+    {
+      name:"Connect LSP to your backend",
+      tag:"On save → scan → show warnings in IDE",
+      checks:[
+        "In the didSave handler, send code to localhost:8765/scan via requests.post",
+        "Convert the returned issues into LSP Diagnostic objects",
+        "Each Diagnostic needs: range (line+character), message, severity",
+        "Severity mapping: BLOCK → DiagnosticSeverity.Error, WARN → Warning",
+        "Call ls.publish_diagnostics(uri, diagnostics) to send to IDE",
+        "Test: configure your IDE to use this LSP, save a file with a secret, see the red underline"
+      ],
+      tools:["pygls","lsprotocol Diagnostic","requests"]
+    },
+    {
+      name:"Configure VS Code / Cursor / Windsurf",
+      tag:"One config file works for all three — they share the same engine",
+      checks:[
+        "Create a VS Code extension manifest (package.json) with minimal config",
+        "Point the extension to launch your lsp/server.py",
+        "Specify supported filetypes: python, javascript, typescript",
+        "Package as .vsix file using vsce package",
+        "Install in VS Code: Extensions → Install from VSIX",
+        "The same .vsix file installs identically in Cursor and Windsurf"
+      ],
+      tools:["vsce","package.json","VS Code Extension API"],
+      tip:"Start with just VS Code — Cursor and Windsurf are identical engines so they just work with the same file"
+    },
+    {
+      name:"Add file watcher fallback",
+      tag:"Works with any editor — even Notepad",
+      checks:[
+        "pip install watchdog",
+        "Create watcher/watcher.py",
+        "Watch the project's src/ directory for .py and .js file changes",
+        "On file modification: read file, send to /scan endpoint",
+        "Write scan results to a .security-report.json file in the same directory",
+        "Run watcher as a background process via your installer",
+        "This means even developers who don't configure the LSP get protection"
+      ],
+      tools:["watchdog","requests"]
+    }
+  ],
+  deliverable:"Save a Python file with a hardcoded secret in VS Code — see a red underline with explanation message appear within 1 second"
+},
+{
+  title:"Domain RAG engine",
+  duration:"Days 13–17",
+  color:"#BA7517",
+  fillColor:"#FAEEDA",
+  desc:"The intelligence layer that makes your agent domain-aware. This is your biggest differentiator — no existing tool does this locally.",
+  steps:[
+    {
+      name:"Download and prepare knowledge sources",
+      tag:"Your raw training material — all free, all authoritative",
+      checks:[
+        "Clone OWASP CheatSheetSeries: git clone https://github.com/OWASP/CheatSheetSeries",
+        "Download Semgrep community rules: git clone https://github.com/semgrep/semgrep-rules",
+        "Download CWE XML from cwe.mitre.org/data/downloads.html",
+        "Create domain folders: knowledge/universal/, knowledge/banking/, knowledge/healthcare/, knowledge/gaming/",
+        "Copy relevant OWASP sheets into universal/",
+        "Create at least 20 synthetic domain-specific documents per domain (see previous chat on how to structure these)"
+      ],
+      tools:["git","OWASP CheatSheetSeries","Semgrep rules"],
+      tip:"Start with just universal + one domain (whichever your company uses). Add other domains incrementally"
+    },
+    {
+      name:"Build the document chunker",
+      tag:"Splits documents into searchable pieces with metadata",
+      checks:[
+        "Create rag/chunker.py",
+        "Read each markdown file and split by heading (## sections)",
+        "Each chunk gets metadata: domain, subdomain, source, severity, standard (PCI-DSS etc)",
+        "Target chunk size: 300-500 tokens (roughly 1-3 paragraphs)",
+        "Store chunks as a list of dicts: {content, metadata}",
+        "Print the first 5 chunks to verify structure looks right"
+      ],
+      tools:["Python pathlib","markdown parsing"]
+    },
+    {
+      name:"Set up LanceDB and embed all chunks",
+      tag:"Creates your searchable local vector database",
+      checks:[
+        "pip install lancedb",
+        "Create rag/embedder.py",
+        "For each chunk: call Ollama nomic-embed-text to get a 768-dim vector",
+        "Store in LanceDB table: {vector, content, domain, source, severity}",
+        "Create separate tables per domain: universal, banking, healthcare, etc.",
+        "This will take 20-40 minutes to run — do it once, then it's done",
+        "Verify by querying: 'SQL injection' should return relevant OWASP chunks"
+      ],
+      tools:["LanceDB","Ollama nomic-embed-text"],
+      warn:"Embedding 1000+ documents takes time. Add a progress bar so you know it's working. Run this overnight if needed"
+    },
+    {
+      name:"Build domain detector and RAG query engine",
+      tag:"Classifies code domain and retrieves relevant context",
+      checks:[
+        "Create rag/detector.py — classifies domain from imports, filename patterns, function names",
+        "Create rag/retriever.py — queries correct tables based on detected domain",
+        "Query logic: always query universal table + query domain-specific table if domain detected",
+        "Return top 5 most relevant chunks merged",
+        "Add this context to the Ollama prompt in /suggest endpoint",
+        "Test: Python file with 'from django.db import models' → should detect web domain and return Django-specific security rules"
+      ],
+      tools:["LanceDB query API","keyword matching for domain detection"]
+    }
+  ],
+  deliverable:"Scan a banking Python file — get back suggestions that reference PCI-DSS. Scan a Django file — get back OWASP web-specific advice"
+},
+{
+  title:"Polish + demo prep",
+  duration:"Days 18–21",
+  color:"#534AB7",
+  fillColor:"#EEEDFE",
+  desc:"Turn a working system into a presentable tool your manager will remember. The demo matters as much as the code.",
+  steps:[
+    {
+      name:"Build a one-command installer",
+      tag:"Manager-friendly setup — should take under 5 minutes",
+      checks:[
+        "Create install.sh (Linux/Mac) and install.bat (Windows)",
+        "Script installs: Python deps, Ollama model pull, hooks into current repo",
+        "Start backend as a background process on machine startup",
+        "Print clear step-by-step progress to terminal",
+        "End with: 'Security Agent is running. Open VS Code and try saving a file with an API key.'",
+        "Test on a fresh machine or fresh user account"
+      ],
+      tools:["bash scripting","Python subprocess","launchctl / systemd / Task Scheduler"]
+    },
+    {
+      name:"Build the audit log viewer",
+      tag:"Shows security team what the agent has been catching",
+      checks:[
+        "Create a simple SQLite database that logs every scan result",
+        "Store: timestamp, filename, issue_type, severity, action_taken, resolved",
+        "Build a CLI command: security-agent report — prints last 7 days of findings",
+        "Optional: generate a simple HTML report with counts per severity",
+        "This is what you show the security team — proof the agent is working"
+      ],
+      tools:["SQLite3","Python sqlite3 module"]
+    },
+    {
+      name:"Prepare demo script and test files",
+      tag:"The live demo your manager will watch",
+      checks:[
+        "Create demo/vulnerable_examples/ folder with 3-4 carefully crafted files",
+        "File 1: Python with hardcoded AWS key — shows regex detection",
+        "File 2: Python with name = 'secret-key' — shows semantic detection",
+        "File 3: SQL query with string concatenation — shows vulnerability detection",
+        "File 4: .env file accidentally staged — shows git hook blocking",
+        "Practice the demo 5 times until each scenario takes under 30 seconds",
+        "Prepare one slide: before (your painful git experience) → after (agent blocks it)"
+      ],
+      tools:["Demo files","VS Code screen layout"],
+      tip:"Open network monitor during demo to visually prove zero external calls are made. Most powerful trust signal you can show"
+    },
+    {
+      name:"Write the internal documentation",
+      tag:"For your teammates who will use this after the demo",
+      checks:[
+        "README.md: what it does, one-command install, how to configure",
+        "ARCHITECTURE.md: explain the layers (LSP → Backend → Scanners → RAG → LLM)",
+        "ADDING_RULES.md: how security team can add custom company rules",
+        "KNOWN_LIMITATIONS.md: honest about what it doesn't catch yet (builds trust)",
+        "ROADMAP.md: the future features — dashboard, CI/CD integration, more domains"
+      ],
+      tools:["Markdown"]
+    }
+  ],
+  deliverable:"One command installs everything. Demo runs in under 5 minutes. Manager sees secret blocked in real-time and audit log proving it works"
+}
+];
+
+let currentPhase = 0;
+const phaseColors = phases.map(p=>p.color);
+const phaseFills = phases.map(p=>p.fillColor);
+
+function renderPhase(i){
+  const p = phases[i];
+  const pct = Math.round(((i+1)/phases.length)*100);
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('progressFill').style.background = p.color;
+  document.getElementById('progressLabel').textContent = 'Phase '+(i+1)+' of '+phases.length;
+  document.getElementById('prevBtn').style.opacity = i===0?'0.3':'1';
+  document.getElementById('nextBtn').style.opacity = i===phases.length-1?'0.3':'1';
+
+  let html = `
+    <div style="border-left:3px solid ${p.color};padding-left:12px;margin-bottom:16px;border-radius:0">
+      <div class="phase-label">Phase ${i+1} — ${p.duration}</div>
+      <div class="phase-title">${p.title}</div>
+      <div class="phase-desc">${p.desc}</div>
+    </div>
+    <div class="steps">
+  `;
+
+  p.steps.forEach((s,j)=>{
+    const sid = 'step-'+i+'-'+j;
+    html += `
+      <div class="step" id="${sid}">
+        <div class="step-header" onclick="toggleStep('${sid}')">
+          <div class="step-num" style="background:${phaseFills[i]};color:${phaseColors[i]}">${j+1}</div>
+          <div class="step-info">
+            <div class="step-name">${s.name}</div>
+            <div class="step-tag">${s.tag}</div>
+          </div>
+          <div class="step-arrow">▼</div>
+        </div>
+        <div class="step-body">
+          <ul class="checklist">
+            ${s.checks.map(c=>`<li><div class="check-dot"><span>○</span></div><span>${c}</span></li>`).join('')}
+          </ul>
+          ${s.tools?`<div class="tools-row">${s.tools.map(t=>`<span class="tool-pill">${t}</span>`).join('')}</div>`:''}
+          ${s.warn?`<div class="warn-box">⚠ ${s.warn}</div>`:''}
+          ${s.tip?`<div class="tip-box">💡 ${s.tip}</div>`:''}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `</div>`;
+  if(p.deliverable){
+    html += `<div class="deliverable" style="margin-top:16px"><span style="font-size:14px">✓</span><span><b>Phase complete when:</b> ${p.deliverable}</span></div>`;
+  }
+  document.getElementById('phaseContent').innerHTML = html;
+}
+
+function toggleStep(id){
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function changePhase(dir){
+  const next = currentPhase+dir;
+  if(next<0||next>=phases.length)return;
+  currentPhase=next;
+  document.querySelectorAll('.ptab').forEach((t,i)=>t.classList.toggle('active',i===currentPhase));
+  renderPhase(currentPhase);
+  window.scrollTo(0,0);
+}
+
+const tabsHtml = phases.map((p,i)=>`<button class="ptab ${i===0?'active':''}" onclick="currentPhase=${i};document.querySelectorAll('.ptab').forEach((t,j)=>t.classList.toggle('active',j===${i}));renderPhase(${i})">${i+1}. ${p.title}</button>`).join('');
+document.getElementById('phaseTabs').innerHTML = tabsHtml;
+renderPhase(0);
+</script>

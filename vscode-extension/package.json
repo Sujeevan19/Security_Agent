@@ -24,17 +24,17 @@
         "category": "Security Agent"
       },
       {
-        "command": "security.expert_review",
+        "command": "security-agent.expert-review",
         "title": "Security Agent: Expert File Review (RAG)",
         "category": "Security Agent"
       },
       {
-        "command": "security.expert_fix",
+        "command": "security-agent.expert-fix",
         "title": "Security Agent: Expert Fix",
         "category": "Security Agent"
       },
       {
-        "command": "security.explain_issue",
+        "command": "security-agent.explain-issue",
         "title": "Security Agent: Explain Issue",
         "category": "Security Agent"
       }
